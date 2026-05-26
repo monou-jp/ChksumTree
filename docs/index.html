@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ckt.py — Gitが使えない納品先のためのファイル改ざん検知ツール</title>
+<meta name="description" content="Python 3.6+ 標準ライブラリのみで動作する、単一ファイル完結のファイル整合性検証ツール。受託システム開発の納品ファイル検証に最適。" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg: #0d0d0e;
+    --bg-elev: #161618;
+    --bg-elev-2: #1d1d20;
+    --border: #2a2a2e;
+    --border-strong: #3a3a3f;
+    --text: #ebe9e3;
+    --text-dim: #a0a09a;
+    --text-mute: #6a6a66;
+    --accent: #ffb800;
+    --accent-dim: rgba(255, 184, 0, 0.12);
+    --accent-glow: rgba(255, 184, 0, 0.35);
+    --success: #8dd663;
+    --danger: #ff6b51;
+    --warn: #ffb800;
+    --info: #6ec8ff;
+
+    --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+    --font-sans: 'Inter Tight', -apple-system, BlinkMacSystemFont, 'Hiragino Sans',
+                 'Yu Gothic UI', 'Meiryo', sans-serif;
+
+    --container: 1180px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(circle at 15% 0%, rgba(255, 184, 0, 0.05) 0%, transparent 40%),
+      radial-gradient(circle at 85% 30%, rgba(110, 200, 255, 0.03) 0%, transparent 35%);
+  }
+
+  ::selection { background: var(--accent); color: var(--bg); }
+
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+  code, pre { font-family: var(--font-mono); }
+
+  .container {
+    max-width: var(--container);
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* ------- Navigation ------- */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(13, 13, 14, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+    max-width: var(--container);
+    margin: 0 auto;
+  }
+  .logo {
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .logo::before {
+    content: "▮";
+    color: var(--accent);
+    animation: blink 1.2s infinite;
+  }
+  @keyframes blink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
+
+  .nav-links {
+    display: flex;
+    gap: 28px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+  .nav-links a {
+    color: var(--text-dim);
+    text-decoration: none;
+    transition: color 0.15s;
+  }
+  .nav-links a:hover { color: var(--accent); text-decoration: none; }
+
+  @media (max-width: 720px) {
+    .nav-links { display: none; }
+  }
+
+  /* ------- Hero ------- */
+  .hero {
+    padding: 80px 0 80px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: "a3f5b2c1d8e9f4a0c7b6d5e4f3a2b1c0 91e8d4c2f0a5b7d3 5bb3fef173b03fec 2708d73bf31c36cd a4b7bbefbc3e4604 c58d1c37848448c9 96d79a0783b47550 57bb905d0f2ccecb b0693dc92f76e08b 46d8014678cbf018 ";
+    position: absolute;
+    inset: 0;
+    color: var(--text-mute);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.4;
+    opacity: 0.06;
+    word-spacing: -2px;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+    user-select: none;
+  }
+
+  .hero-content {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1fr 1.05fr;
+    gap: 60px;
+    align-items: center;
+  }
+  @media (max-width: 960px) {
+    .hero-content { grid-template-columns: 1fr; gap: 48px; }
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--accent);
+    background: var(--accent-dim);
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--accent-glow);
+    margin-bottom: 28px;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  h1 {
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: clamp(38px, 5.5vw, 64px);
+    line-height: 1.02;
+    letter-spacing: -0.04em;
+    margin-bottom: 24px;
+  }
+  h1 .accent {
+    color: var(--accent);
+    text-shadow: 0 0 24px var(--accent-glow);
+  }
+
+  .hero-tagline {
+    font-size: clamp(17px, 2vw, 19px);
+    color: var(--text-dim);
+    line-height: 1.6;
+    margin-bottom: 36px;
+    max-width: 520px;
+  }
+
+  .hero-meta {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-mute);
+    margin-bottom: 36px;
+  }
+  .hero-meta span { display: flex; align-items: center; gap: 6px; }
+  .hero-meta span::before {
+    content: "▸";
+    color: var(--accent);
+  }
+
+  .cta-row { display: flex; gap: 14px; flex-wrap: wrap; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 24px;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 8px;
+    border: 1px solid;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-decoration: none;
+  }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+  }
+  .btn-primary:hover {
+    background: #ffc830;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 20px var(--accent-glow);
+    text-decoration: none;
+  }
+  .btn-secondary {
+    background: transparent;
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+  .btn-secondary:hover {
+    border-color: var(--text-dim);
+    background: var(--bg-elev);
+    text-decoration: none;
+  }
+
+  /* ------- Terminal ------- */
+  .terminal {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4),
+                0 0 0 1px rgba(255, 184, 0, 0.06);
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    line-height: 1.65;
+  }
+  .terminal-bar {
+    background: var(--bg-elev-2);
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .terminal-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--border-strong);
+  }
+  .terminal-title {
+    flex: 1;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-mute);
+    letter-spacing: 0.02em;
+  }
+  .terminal-body {
+    padding: 22px 24px;
+    color: var(--text);
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .cmd { color: var(--text); }
+  .cmd::before { content: "$ "; color: var(--accent); font-weight: 700; }
+  .out { color: var(--text-dim); }
+  .ok { color: var(--success); }
+  .mod { color: var(--warn); }
+  .add { color: var(--info); }
+  .del { color: var(--danger); }
+  .dim { color: var(--text-mute); }
+  .hash { color: var(--text-mute); }
+
+  /* ------- Sections ------- */
+  section { padding: 90px 0; position: relative; }
+  section.alt { background: var(--bg-elev); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+
+  .section-label {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-label::before {
+    content: "";
+    width: 32px;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  h2 {
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: clamp(28px, 4vw, 42px);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    margin-bottom: 20px;
+  }
+  .section-intro {
+    font-size: 17px;
+    color: var(--text-dim);
+    max-width: 640px;
+    margin-bottom: 56px;
+    line-height: 1.65;
+  }
+
+  /* ------- Why section ------- */
+  .why-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  @media (max-width: 880px) { .why-grid { grid-template-columns: 1fr; } }
+
+  .pain-card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 28px;
+    position: relative;
+  }
+  .pain-card .num {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--accent);
+    margin-bottom: 14px;
+    letter-spacing: 0.1em;
+  }
+  .pain-card h3 {
+    font-family: var(--font-mono);
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    letter-spacing: -0.01em;
+  }
+  .pain-card p {
+    color: var(--text-dim);
+    font-size: 14.5px;
+    line-height: 1.65;
+  }
+
+  /* ------- Features ------- */
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  @media (max-width: 880px) { .features-grid { grid-template-columns: 1fr; } }
+
+  .feature {
+    background: var(--bg);
+    padding: 32px 28px;
+    transition: background 0.2s;
+  }
+  .feature:hover { background: var(--bg-elev); }
+  .feature-icon {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 14px;
+    letter-spacing: 0.08em;
+  }
+  .feature h3 {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    letter-spacing: -0.01em;
+  }
+  .feature p {
+    color: var(--text-dim);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* ------- Quick start ------- */
+  .steps { display: grid; gap: 20px; }
+  .step {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 720px) {
+    .step { grid-template-columns: 1fr; gap: 12px; }
+  }
+
+  .step-num {
+    font-family: var(--font-mono);
+    font-size: 56px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+    letter-spacing: -0.04em;
+    opacity: 0.85;
+  }
+  .step-body h3 {
+    font-family: var(--font-mono);
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: -0.01em;
+  }
+  .step-body p {
+    color: var(--text-dim);
+    margin-bottom: 14px;
+    font-size: 15px;
+  }
+  .code-block {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--text);
+    overflow-x: auto;
+    white-space: pre;
+  }
+  .code-block .cmt { color: var(--text-mute); }
+
+  /* ------- Use cases ------- */
+  .usecase-list { display: grid; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .usecase {
+    background: var(--bg);
+    padding: 30px 32px;
+    display: grid;
+    grid-template-columns: 60px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 720px) {
+    .usecase { grid-template-columns: 1fr; gap: 8px; padding: 24px; }
+  }
+  .uc-num {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    padding-top: 4px;
+  }
+  .uc-body h3 {
+    font-family: var(--font-mono);
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: -0.01em;
+  }
+  .uc-body p { color: var(--text-dim); font-size: 14.5px; line-height: 1.65; }
+
+  /* ------- Output example ------- */
+  .output-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 880px) { .output-grid { grid-template-columns: 1fr; } }
+
+  /* ------- Commands table ------- */
+  .cmd-table {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .cmd-row {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 24px;
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .cmd-row:last-child { border-bottom: none; }
+  .cmd-row code {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .cmd-row span { color: var(--text-dim); font-size: 14.5px; }
+
+  @media (max-width: 720px) {
+    .cmd-row { grid-template-columns: 1fr; gap: 6px; }
+  }
+
+  /* ------- Footer ------- */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 60px 0 50px;
+    background: var(--bg);
+  }
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 40px;
+    margin-bottom: 50px;
+  }
+  @media (max-width: 720px) { .footer-grid { grid-template-columns: 1fr 1fr; gap: 32px; } }
+
+  .footer-brand h4 {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 800;
+    margin-bottom: 12px;
+    letter-spacing: -0.02em;
+  }
+  .footer-brand h4::before {
+    content: "▮ ";
+    color: var(--accent);
+  }
+  .footer-brand p {
+    color: var(--text-dim);
+    font-size: 14px;
+    max-width: 360px;
+    line-height: 1.65;
+  }
+  .footer-col h5 {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-mute);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+  .footer-col a {
+    display: block;
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-bottom: 8px;
+    font-family: var(--font-mono);
+    text-decoration: none;
+  }
+  .footer-col a:hover { color: var(--accent); }
+
+  .footer-base {
+    border-top: 1px solid var(--border);
+    padding-top: 24px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-mute);
+  }
+
+  /* fade-in scroll anim */
+  @media (prefers-reduced-motion: no-preference) {
+    section > .container > * {
+      animation: fadeUp 0.6s ease both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-inner">
+    <a href="#" class="logo">ckt.py</a>
+    <div class="nav-links">
+      <a href="#why">なぜ</a>
+      <a href="#features">機能</a>
+      <a href="#start">使い方</a>
+      <a href="#usecases">ユースケース</a>
+      <a href="#commands">コマンド</a>
+      <a href="https://github.com/monou-jp/ChksumTree/" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ===================== HERO ===================== -->
+<section class="hero">
+  <div class="container hero-content">
+    <div>
+      <div class="eyebrow">Python 3.6+ / Zero Dependencies / Single File</div>
+      <h1>納品ファイルが<br>変わっていないか、<span class="accent">確かめる。</span></h1>
+      <p class="hero-tagline">
+        Gitが使えない納品先のための、Python 1ファイル完結のファイル改ざん検知ツール。SHA-256ベースの整合性検証を、外部依存ゼロで実現します。
+      </p>
+      <div class="hero-meta">
+        <span>BSD 3-Clause License</span>
+        <span>Standard library only</span>
+        <span>Windows / macOS / Linux</span>
+      </div>
+      <div class="cta-row">
+        <a href="#start" class="btn btn-primary">クイックスタート →</a>
+        <a href="https://github.com/monou-jp/ChksumTree" class="btn btn-secondary" target="_blank" rel="noopener">
+          GitHub で見る
+        </a>
+      </div>
+    </div>
+
+    <div class="terminal">
+      <div class="terminal-bar">
+        <span class="terminal-dot"></span>
+        <span class="terminal-dot"></span>
+        <span class="terminal-dot"></span>
+        <span class="terminal-title">~/projects/client-system  —  bash</span>
+      </div>
+      <div class="terminal-body"><span class="cmd">python ckt.py verify</span>
+
+<span class="out">File integrity verification
+  Manifest : MANIFEST.sha256
+  Algorithm: sha256
+
+  </span><span class="ok">Unchanged:    142</span><span class="out">
+  </span><span class="mod">Modified :      2</span><span class="out">
+  </span><span class="add">Added    :      1</span><span class="out">
+  </span><span class="del">Removed  :      0</span><span class="out">
+
+</span><span class="mod">Modified files:
+  M app/config.py
+  </span><span class="dim">    old: a3f5b2c1d8e9f4a0...  1284 bytes
+      new: 91e8d4c2f0a5b7d3...  1296 bytes</span><span class="mod">
+  M templates/login.html</span><span class="out">
+
+</span><span class="add">Added files:
+  + scripts/cleanup.sh</span><span class="out">
+
+</span><span class="mod">DIFF: changes detected.</span><span class="out">
+</span><span class="cmd">echo $?</span>
+<span class="mod">1</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== WHY ===================== -->
+<section id="why" class="alt">
+  <div class="container">
+    <div class="section-label">PROBLEM</div>
+    <h2>なぜ作ったか</h2>
+    <p class="section-intro">
+      受託開発でシステムを納品した後、本番環境で意図しないファイル改変が起きていないかを確認したい。けれども、納品先がGitやその他のバージョン管理を使えない環境では、確認手段が驚くほど整っていません。
+    </p>
+
+    <div class="why-grid">
+      <div class="pain-card">
+        <div class="num">01 / PAIN POINT</div>
+        <h3>納品先にGitが入れられない</h3>
+        <p>共有レンタルサーバー、医療機関の閉域網、お客様の社内ポリシー — Gitやバージョン管理ツールが導入できない環境は今も普通にあります。</p>
+      </div>
+      <div class="pain-card">
+        <div class="num">02 / PAIN POINT</div>
+        <h3>標準コマンドでは除外できない</h3>
+        <p><code>sha256sum</code> は <code>uploads/</code> や DB ファイルを巻き込んでしまい、純粋なシステムファイルだけを対象にする運用が現実的でない。</p>
+      </div>
+      <div class="pain-card">
+        <div class="num">03 / PAIN POINT</div>
+        <h3>「どこが変わったか」が見えない</h3>
+        <p>OK/FAILED の羅列では、追加・削除・変更されたファイルを把握できない。改ざんの種類まで知りたい。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FEATURES ===================== -->
+<section id="features">
+  <div class="container">
+    <div class="section-label">FEATURES</div>
+    <h2>1ファイルに、必要な機能を。</h2>
+    <p class="section-intro">
+      "やらないこと"を明確にし、現場の納品検証で本当に必要な機能だけを 850 行ほどの単一ファイルに収めました。
+    </p>
+
+    <div class="features-grid">
+      <div class="feature">
+        <div class="feature-icon">/ 01</div>
+        <h3>外部依存ゼロ</h3>
+        <p>Python 3.6 以降の標準ライブラリのみで動作。<code>pip install</code> 不要、Docker 不要。納品先のサーバーに余計なものを入れる必要がありません。</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">/ 02</div>
+        <h3>単一ファイル配布</h3>
+        <p>スクリプトは <code>ckt.py</code> 1 ファイルだけ。プロジェクトに同梱するだけで動作。USB で持ち込んでもすぐ実行できます。</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">/ 03</div>
+        <h3>.gitignore 風除外</h3>
+        <p><code>uploads/</code> <code>*.sqlite</code> <code>__pycache__/</code> といったパターンで除外設定。よくある除外パターンはデフォルトで同梱済み。</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">/ 04</div>
+        <h3>空ディレクトリの追跡</h3>
+        <p>ファイルが含まれないディレクトリも記録。削除や新規作成された空フォルダもしっかり検知。構造の変化を見逃しません。</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">/ 05</div>
+        <h3>拡張子別の統計</h3>
+        <p><code>--stats</code> オプションで種類ごとの合計サイズや変更状況をレポート。プロジェクトの全体像を把握しやすくなります。</p>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">/ 06</div>
+        <h3>詳細ログ表示</h3>
+        <p><code>--verbose</code> でチェック中のファイルをリアルタイム表示。巨大なプロジェクトでも進捗が見え、安心感があります。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== QUICK START ===================== -->
+<section id="start" class="alt">
+  <div class="container">
+    <div class="section-label">QUICK START</div>
+    <h2>4ステップで動く。</h2>
+    <p class="section-intro">
+      初期設定からマニフェスト生成、検証まで、すべて <code>python ckt.py</code> だけ。
+    </p>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">01</div>
+        <div class="step-body">
+          <h3>設定ファイルを生成</h3>
+          <p>除外パターンを記述する INI 形式の設定ファイルを作成します。</p>
+          <div class="code-block"><span class="cmt"># プロジェクトのルートで実行</span>
+python ckt.py init</div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">02</div>
+        <div class="step-body">
+          <h3>除外パターンを調整</h3>
+          <p><code>manifest.ini</code> の <code>[exclude]</code> セクションをプロジェクトに合わせて編集。デフォルトでよくある除外は入っています。</p>
+          <div class="code-block">[exclude]
+uploads/        <span class="cmt"># ユーザーアップロード</span>
+*.sqlite        <span class="cmt"># DBファイル</span>
+logs/           <span class="cmt"># ログ</span>
+__pycache__/    <span class="cmt"># Pythonキャッシュ</span></div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">03</div>
+        <div class="step-body">
+          <h3>納品時にマニフェスト生成</h3>
+          <p>SHA-256 で全ファイルのハッシュ値を計算し、<code>MANIFEST.sha256</code> として保存します。</p>
+          <div class="code-block">python ckt.py generate
+<span class="cmt"># → MANIFEST.sha256 が生成される</span>
+<span class="cmt"># 納品物と一緒に ckt.py / manifest.ini を渡す</span></div>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">04</div>
+        <div class="step-body">
+          <h3>後日の改ざん検証</h3>
+          <p>現在のファイル群とマニフェストを比較し、変更・追加・削除を一覧表示します。</p>
+          <div class="code-block">python ckt.py verify
+<span class="cmt"># 終了コード 0=一致, 1=差分あり, 2=エラー</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== OUTPUT EXAMPLE ===================== -->
+<section>
+  <div class="container">
+    <div class="section-label">OUTPUT</div>
+    <h2>出力形式</h2>
+    <p class="section-intro">
+      マニフェスト本体は人間にも sha256sum 互換のツールにも読みやすいテキスト形式。検証結果は機械可読 JSON にも切り替え可能です。
+    </p>
+
+    <div class="output-grid">
+      <div class="terminal">
+        <div class="terminal-bar">
+          <span class="terminal-dot"></span>
+          <span class="terminal-dot"></span>
+          <span class="terminal-dot"></span>
+          <span class="terminal-title">MANIFEST.sha256</span>
+        </div>
+        <div class="terminal-body"><span class="dim"># ckt.py v1.0.0
+# algorithm: sha256
+# generated: 2026-05-25T10:30:00+00:00
+# root: /var/www/myapp
+# files: 142
+#
+# Format: &lt;hash&gt;  &lt;size&gt;  &lt;path&gt;
+#</span>
+<span class="hash">a3f5b2c1d8e9f4a0...</span> <span class="dim"> 1284</span>  app/config.py
+<span class="hash">directory           </span> <span class="dim">     0</span>  empty_dir/
+<span class="hash">91e8d4c2f0a5b7d3...</span> <span class="dim">  854</span>  app/main.py
+<span class="hash">5bb3fef173b03fec...</span> <span class="dim">  462</span>  app/models.py
+<span class="hash">2708d73bf31c36cd...</span> <span class="dim">   16</span>  書類/契約書.txt
+<span class="dim">...</span></div>
+      </div>
+
+      <div class="terminal">
+        <div class="terminal-bar">
+          <span class="terminal-dot"></span>
+          <span class="terminal-dot"></span>
+          <span class="terminal-dot"></span>
+          <span class="terminal-title">verify --json</span>
+        </div>
+        <div class="terminal-body"><span class="dim">{</span>
+<span class="dim">  "algorithm":</span> <span class="add">"sha256"</span><span class="dim">,</span>
+<span class="dim">  "summary": {</span>
+<span class="dim">    "unchanged":</span> <span class="ok">142</span><span class="dim">,</span>
+<span class="dim">    "modified":</span>  <span class="mod">2</span><span class="dim">,</span>
+<span class="dim">    "added":</span>     <span class="add">1</span><span class="dim">,</span>
+<span class="dim">    "removed":</span>   <span class="del">0</span>
+<span class="dim">  },</span>
+<span class="dim">  "modified": [{</span>
+<span class="dim">    "path":</span> <span class="add">"app/config.py"</span><span class="dim">,</span>
+<span class="dim">    "old_hash":</span> <span class="hash">"a3f5..."</span><span class="dim">,</span>
+<span class="dim">    "new_hash":</span> <span class="hash">"91e8..."</span>
+<span class="dim">  }],</span>
+<span class="dim">  "added": [</span><span class="add">"scripts/cleanup.sh"</span><span class="dim">],</span>
+<span class="dim">  "removed": []</span>
+<span class="dim">}</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== USE CASES ===================== -->
+<section id="usecases" class="alt">
+  <div class="container">
+    <div class="section-label">USE CASES</div>
+    <h2>こんな場面で。</h2>
+    <p class="section-intro">
+      納品検証だけでなく、ファイル整合性を確認したいさまざまな場面で活用できます。
+    </p>
+
+    <div class="usecase-list">
+      <div class="usecase">
+        <div class="uc-num">CASE / 01</div>
+        <div class="uc-body">
+          <h3>受託開発の納品ファイル検証</h3>
+          <p>納品時にマニフェストを生成し、納品物と一緒にお客様に渡す。後日トラブルが発生したときに「納品時から何が変わったか」を客観的に確認できる。責任分界点を明確にする運用に。</p>
+        </div>
+      </div>
+      <div class="usecase">
+        <div class="uc-num">CASE / 02</div>
+        <div class="uc-body">
+          <h3>医療機関・士業の閉域網システム保守</h3>
+          <p>セキュリティ要件で Git やパッケージマネージャを使えない環境でも、Python 3.6 以降があれば動作。USB で持ち込んだスクリプト 1 つでファイル整合性を確認できる。</p>
+        </div>
+      </div>
+      <div class="usecase">
+        <div class="uc-num">CASE / 03</div>
+        <div class="uc-body">
+          <h3>CI/CD パイプラインでの監視</h3>
+          <p><code>--json</code> 出力と終了コード(0=一致、1=差分、2=エラー)を組み合わせて、本番デプロイ後の想定外ファイル変更を自動検知。Slack 通知やアラートと連携可能。</p>
+        </div>
+      </div>
+      <div class="usecase">
+        <div class="uc-num">CASE / 04</div>
+        <div class="uc-body">
+          <h3>バックアップの整合性確認</h3>
+          <p>バックアップ取得時にマニフェストを生成しておけば、リストア後に「すべて正しく復元できたか」をハッシュレベルで検証できる。災害対策テストの一環として有効。</p>
+        </div>
+      </div>
+      <div class="usecase">
+        <div class="uc-num">CASE / 05</div>
+        <div class="uc-body">
+          <h3>リリース成果物の改ざん証明</h3>
+          <p>マニフェストファイルをリリースノートに添付することで、ダウンロード者が完整性を検証可能に。タイムスタンプ局(TSA)併用で法的証拠力もさらに強化できる。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== COMMANDS ===================== -->
+<section id="commands">
+  <div class="container">
+    <div class="section-label">REFERENCE</div>
+    <h2>コマンドリファレンス</h2>
+    <p class="section-intro">
+      4つのサブコマンドで全機能をカバー。詳細は <code>python ckt.py --help</code> で確認できます。
+    </p>
+
+    <div class="cmd-table">
+      <div class="cmd-row">
+        <code>init</code>
+        <span>デフォルトの設定ファイル <code>manifest.ini</code> を生成する。</span>
+      </div>
+      <div class="cmd-row">
+        <code>generate [--output FILE]</code>
+        <span>カレントディレクトリ以下の全ファイルからマニフェストを生成。</span>
+      </div>
+      <div class="cmd-row">
+        <code>verify [--manifest FILE] [--stats] [-v]</code>
+        <span>現在のファイル状態とマニフェストを比較し、差分を表示。統計や詳細表示も可能。</span>
+      </div>
+      <div class="cmd-row">
+        <code>diff OLD NEW</code>
+        <span>2つのマニフェストファイル同士を比較。バージョン間差分の確認に。</span>
+      </div>
+      <div class="cmd-row">
+        <code>--algorithm {sha256,sha512,sha1,md5,blake2b}</code>
+        <span>ハッシュアルゴリズムを指定。デフォルトは sha256。</span>
+      </div>
+      <div class="cmd-row">
+        <code>--json</code>
+        <span>結果を JSON 形式で出力(verify / diff サブコマンドで使用可)。</span>
+      </div>
+      <div class="cmd-row">
+        <code>--root DIR</code>
+        <span>スキャン対象のルートディレクトリを指定(デフォルトはカレント)。</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== FOOTER ===================== -->
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <h4>ckt.py</h4>
+        <p>Gitが使えない納品先のための、Python 1ファイル完結のファイル改ざん検知ツール。受託システム開発の現場から生まれました。</p>
+      </div>
+      <div class="footer-col">
+        <h5>PROJECT</h5>
+        <a href="https://github.com/monou-jp/ChksumTree">GitHub</a>
+        <a href="https://github.com/monou-jp/ChksumTree/releases">Releases</a>
+        <a href="https://github.com/monou-jp/ChksumTree/issues">Issues</a>
+      </div>
+      <div class="footer-col">
+        <h5>DOCS</h5>
+        <a href="#start">クイックスタート</a>
+        <a href="#commands">コマンド</a>
+        <a href="#usecases">ユースケース</a>
+      </div>
+      <div class="footer-col">
+        <h5>AUTHOR</h5>
+        <a href="https://monou.jp" target="_blank" rel="noopener">monou.jp ↗</a>
+        <a href="https://monou.jp/medical" target="_blank" rel="noopener">医療機関向け ↗</a>
+        <a href="https://note.com/" target="_blank" rel="noopener">note ↗</a>
+      </div>
+    </div>
+    <div class="footer-base">
+      <span>© 2026 門王 (monou.jp) — Licensed under BSD 3-Clause</span>
+      <span>Made for builders who ship.</span>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
