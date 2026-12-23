@@ -1,0 +1,5 @@
+# Keep LF in the repository and in checkouts so manifests, tests and the
+# single-file script behave the same on every platform.
+* text=auto eol=lf
+*.png binary
+*.jpg binary

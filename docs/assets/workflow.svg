@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 1200 430" width="1200" height="430" role="img" aria-labelledby="t d">
+  <title id="t">ckt.py の基本ワークフロー</title>
+  <desc id="d">納品時に generate でマニフェストを作り、Git のない本番環境で運用し、後日 verify で変更・追加・削除を検出する流れ。</desc>
+  <defs>
+    <style>
+      text { white-space: pre; }
+      .mono { font-family: 'JetBrains Mono', Consolas, 'SF Mono', Menlo, monospace; }
+      .sans { font-family: 'Hiragino Sans', 'Yu Gothic UI', 'Yu Gothic', Meiryo, 'Noto Sans JP', sans-serif; }
+      .card { fill: #161618; stroke: #2a2a2e; stroke-width: 1.5; }
+      .label { fill: #ffb800; font-size: 13px; letter-spacing: 1.5px; font-weight: 700; }
+      .title { fill: #ebe9e3; font-size: 21px; font-weight: 700; }
+      .dim { fill: #a0a09a; font-size: 14px; }
+      .mute { fill: #6a6a66; }
+      .chip { fill: #0d0d0e; stroke: #2a2a2e; }
+      .cmd { fill: #ebe9e3; font-size: 14px; }
+    </style>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#ffb800"/>
+    </marker>
+    <radialGradient id="glow" cx="15%" cy="0%" r="60%">
+      <stop offset="0" stop-color="#ffb800" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#ffb800" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="430" rx="18" fill="#0d0d0e"/>
+  <rect width="1200" height="430" rx="18" fill="url(#glow)"/>
+
+  <!-- ============ Card 1: generate ============ -->
+  <rect class="card" x="40" y="40" width="340" height="350" rx="14"/>
+  <text class="mono label" x="64" y="78">01 / DELIVERY</text>
+  <text class="sans title" x="64" y="112">納品時にマニフェスト生成</text>
+
+  <g class="mono" font-size="13">
+    <text x="64" y="162" fill="#ebe9e3">app/</text>
+    <text x="64" y="186" class="mute">├─ <tspan fill="#a0a09a">main.py</tspan></text>
+    <text x="64" y="210" class="mute">├─ <tspan fill="#a0a09a">config.py</tspan></text>
+    <text x="64" y="234" class="mute">├─ <tspan fill="#a0a09a">templates/</tspan></text>
+    <text x="64" y="258" class="mute">└─ <tspan fill="#6a6a66" text-decoration="line-through">uploads/</tspan></text>
+  </g>
+  <line x1="196" y1="210" x2="236" y2="210" stroke="#ffb800" stroke-width="2" marker-end="url(#ah)"/>
+
+  <g transform="translate(248,140)">
+    <path d="M0,6 a6,6 0 0 1 6,-6 h86 l22,22 v118 a6,6 0 0 1 -6,6 h-102 a6,6 0 0 1 -6,-6 z" fill="#1d1d20" stroke="#3a3a3f" stroke-width="1.5"/>
+    <path d="M92,0 v16 a6,6 0 0 0 6,6 h16" fill="none" stroke="#3a3a3f" stroke-width="1.5"/>
+    <rect x="12" y="34" width="44" height="5" rx="2.5" fill="#ffb800"/>
+    <rect x="12" y="52" width="88" height="4" rx="2" fill="#3a3a3f"/>
+    <rect x="12" y="66" width="72" height="4" rx="2" fill="#3a3a3f"/>
+    <rect x="12" y="80" width="90" height="4" rx="2" fill="#3a3a3f"/>
+    <rect x="12" y="94" width="64" height="4" rx="2" fill="#3a3a3f"/>
+    <rect x="12" y="108" width="84" height="4" rx="2" fill="#3a3a3f"/>
+    <text class="mono" x="12" y="134" font-size="10" fill="#a0a09a">MANIFEST.sha256</text>
+  </g>
+
+  <rect class="chip" x="64" y="314" width="292" height="44" rx="9"/>
+  <text class="mono cmd" x="82" y="341"><tspan fill="#ffb800" font-weight="700">$</tspan> python ckt.py generate</text>
+
+  <!-- arrow 1 -> 2 -->
+  <line x1="388" y1="215" x2="422" y2="215" stroke="#ffb800" stroke-width="2.5" marker-end="url(#ah)"/>
+
+  <!-- ============ Card 2: operation ============ -->
+  <rect class="card" x="430" y="40" width="340" height="350" rx="14"/>
+  <text class="mono label" x="454" y="78">02 / OPERATION</text>
+  <text class="sans title" x="454" y="112">Gitのない本番環境で運用</text>
+
+  <g transform="translate(454,140)">
+    <g>
+      <rect x="0" y="0" width="150" height="38" rx="6" fill="#1d1d20" stroke="#3a3a3f" stroke-width="1.5"/>
+      <circle cx="18" cy="19" r="4" fill="#8dd663"/>
+      <rect x="34" y="16" width="70" height="6" rx="3" fill="#3a3a3f"/>
+      <rect x="114" y="13" width="24" height="12" rx="2" fill="#2a2a2e"/>
+    </g>
+    <g transform="translate(0,48)">
+      <rect x="0" y="0" width="150" height="38" rx="6" fill="#1d1d20" stroke="#3a3a3f" stroke-width="1.5"/>
+      <circle cx="18" cy="19" r="4" fill="#8dd663"/>
+      <rect x="34" y="16" width="56" height="6" rx="3" fill="#3a3a3f"/>
+      <rect x="114" y="13" width="24" height="12" rx="2" fill="#2a2a2e"/>
+    </g>
+    <g transform="translate(0,96)">
+      <rect x="0" y="0" width="150" height="38" rx="6" fill="#1d1d20" stroke="#3a3a3f" stroke-width="1.5"/>
+      <circle cx="18" cy="19" r="4" fill="#ffb800"/>
+      <rect x="34" y="16" width="64" height="6" rx="3" fill="#3a3a3f"/>
+      <rect x="114" y="13" width="24" height="12" rx="2" fill="#2a2a2e"/>
+    </g>
+  </g>
+
+  <g class="sans" font-size="13">
+    <rect x="626" y="144" width="122" height="30" rx="15" fill="rgba(255,107,81,0.10)" stroke="#ff6b51" stroke-opacity="0.5"/>
+    <text x="687" y="164" text-anchor="middle" fill="#ff6b51">Git 導入不可</text>
+    <rect x="626" y="186" width="122" height="30" rx="15" fill="#1d1d20" stroke="#3a3a3f"/>
+    <text x="687" y="206" text-anchor="middle" fill="#a0a09a">閉域網</text>
+    <rect x="626" y="228" width="122" height="30" rx="15" fill="#1d1d20" stroke="#3a3a3f"/>
+    <text x="687" y="248" text-anchor="middle" fill="#a0a09a">共有サーバー</text>
+  </g>
+
+  <rect class="chip" x="454" y="314" width="292" height="44" rx="9"/>
+  <text class="sans" x="472" y="341" font-size="13.5" fill="#a0a09a"><tspan class="mono" fill="#ebe9e3">uploads/ *.sqlite logs/</tspan> は除外</text>
+
+  <!-- arrow 2 -> 3 -->
+  <line x1="778" y1="215" x2="812" y2="215" stroke="#ffb800" stroke-width="2.5" marker-end="url(#ah)"/>
+
+  <!-- ============ Card 3: verify ============ -->
+  <rect class="card" x="820" y="40" width="340" height="350" rx="14"/>
+  <text class="mono label" x="844" y="78">03 / VERIFY</text>
+  <text class="sans title" x="844" y="112">後日、変更点を一覧で確認</text>
+
+  <g class="mono" font-size="14">
+    <text x="844" y="164" fill="#8dd663">✓ Unchanged      142</text>
+    <text x="844" y="194" fill="#ffb800">M app/config.py</text>
+    <text x="844" y="224" fill="#6ec8ff">+ scripts/cleanup.sh</text>
+    <text x="844" y="254" fill="#ff6b51">- lib/auth.php</text>
+    <text x="844" y="288" fill="#6a6a66">exit code: <tspan fill="#ffb800">1</tspan> (差分あり)</text>
+  </g>
+
+  <rect class="chip" x="844" y="314" width="292" height="44" rx="9"/>
+  <text class="mono cmd" x="862" y="341"><tspan fill="#ffb800" font-weight="700">$</tspan> python ckt.py verify</text>
+</svg>

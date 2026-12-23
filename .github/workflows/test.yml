@@ -1,0 +1,42 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+        include:
+          - os: ubuntu-22.04
+            python: "3.8"
+          - os: windows-latest
+            python: "3.12"
+          - os: macos-latest
+            python: "3.12"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Check Python 3.6 grammar compatibility
+        run: python -c "import ast,sys; [ast.parse(open(f,encoding='utf-8').read(), feature_version=(3,6)) for f in ('ckt.py','tests/test_ckt.py')]"
+      - name: Run tests
+        run: python tests/test_ckt.py -v
+      - name: Smoke test (self-verify this repository)
+        shell: bash
+        run: |
+          python ckt.py init --config "$RUNNER_TEMP/ckt.ini"
+          python ckt.py keygen -o "$RUNNER_TEMP/ckt.key"
+          python ckt.py generate --config "$RUNNER_TEMP/ckt.ini" -o "$RUNNER_TEMP/M.sha256" -k "$RUNNER_TEMP/ckt.key" -q
+          python ckt.py verify --config "$RUNNER_TEMP/ckt.ini" -m "$RUNNER_TEMP/M.sha256" -k "$RUNNER_TEMP/ckt.key" -q

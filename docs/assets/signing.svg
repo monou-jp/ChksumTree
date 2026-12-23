@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 1200 470" width="1200" height="470" role="img" aria-labelledby="t d">
+  <title id="t">署名付きマニフェストの仕組み</title>
+  <desc id="d">納品元が鍵でマニフェストに HMAC-SHA256 署名を付ける。納品先でファイルとマニフェストの両方が書き換えられても、鍵を使った verify は署名不一致として終了コード 3 を返す。</desc>
+  <defs>
+    <style>
+      text { white-space: pre; }
+      .mono { font-family: 'JetBrains Mono', Consolas, 'SF Mono', Menlo, monospace; }
+      .sans { font-family: 'Hiragino Sans', 'Yu Gothic UI', 'Yu Gothic', Meiryo, 'Noto Sans JP', sans-serif; }
+      .card { fill: #161618; stroke: #2a2a2e; stroke-width: 1.5; }
+      .label { fill: #ffb800; font-size: 13px; letter-spacing: 1.5px; font-weight: 700; }
+      .title { fill: #ebe9e3; font-size: 20px; font-weight: 700; }
+      .chip { fill: #0d0d0e; stroke: #2a2a2e; }
+    </style>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#ffb800"/>
+    </marker>
+    <radialGradient id="glow" cx="85%" cy="10%" r="60%">
+      <stop offset="0" stop-color="#6ec8ff" stop-opacity="0.07"/>
+      <stop offset="1" stop-color="#6ec8ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="470" rx="18" fill="#0d0d0e"/>
+  <rect width="1200" height="470" rx="18" fill="url(#glow)"/>
+
+  <!-- ============ Vendor / key ============ -->
+  <rect class="card" x="40" y="40" width="330" height="390" rx="14"/>
+  <text class="mono label" x="64" y="78">VENDOR</text>
+  <text class="sans title" x="64" y="110">納品元が鍵を保管</text>
+
+  <g transform="translate(110,150)">
+    <circle cx="48" cy="48" r="40" fill="none" stroke="#ffb800" stroke-width="10"/>
+    <circle cx="48" cy="48" r="14" fill="#ffb800" opacity="0.25"/>
+    <path d="M84,64 L196,118 L184,140 L166,131 L158,148 L140,139 L148,122 L76,87 z" fill="#ffb800"/>
+  </g>
+  <text class="mono" x="64" y="335" font-size="12.5" fill="#6a6a66"># 鍵は納品先に置かない</text>
+  <rect class="chip" x="64" y="350" width="282" height="56" rx="9"/>
+  <text class="mono" x="80" y="373" font-size="13" fill="#ebe9e3"><tspan fill="#ffb800" font-weight="700">$</tspan> ckt.py generate \</text>
+  <text class="mono" x="96" y="394" font-size="13" fill="#ebe9e3">--key-file ckt.key</text>
+
+  <line x1="378" y1="235" x2="418" y2="235" stroke="#ffb800" stroke-width="2.5" marker-end="url(#ah)"/>
+
+  <!-- ============ Manifest document ============ -->
+  <g transform="translate(428,40)">
+    <path d="M0,10 a10,10 0 0 1 10,-10 h290 l34,34 v346 a10,10 0 0 1 -10,10 h-314 a10,10 0 0 1 -10,-10 z" fill="#161618" stroke="#3a3a3f" stroke-width="1.5"/>
+    <path d="M300,0 v24 a10,10 0 0 0 10,10 h24" fill="none" stroke="#3a3a3f" stroke-width="1.5"/>
+    <text class="mono label" x="22" y="38">MANIFEST.sha256</text>
+    <g class="mono" font-size="12.5">
+      <text x="22" y="76" fill="#6a6a66"># ckt.py v1.1.0</text>
+      <text x="22" y="98" fill="#6a6a66"># algorithm: sha256</text>
+      <text x="22" y="120" fill="#6a6a66"># symlinks: record</text>
+      <text x="22" y="156" fill="#a0a09a"><tspan fill="#6a6a66">a3f5b2c1…</tspan>  1284  app/config.py</text>
+      <text x="22" y="180" fill="#a0a09a"><tspan fill="#6a6a66">91e8d4c2…</tspan>   854  app/main.py</text>
+      <text x="22" y="204" fill="#a0a09a"><tspan fill="#6a6a66">5bb3fef1…</tspan>   462  app/models.py</text>
+      <text x="22" y="228" fill="#a0a09a"><tspan fill="#6a6a66">directory</tspan>     0  templates/</text>
+      <text x="22" y="252" fill="#6a6a66">…</text>
+    </g>
+    <rect x="14" y="286" width="306" height="70" rx="8" fill="rgba(255,184,0,0.10)" stroke="#ffb800" stroke-opacity="0.55"/>
+    <text class="mono" x="26" y="312" font-size="12.5" fill="#ffb800"># signature:</text>
+    <text class="mono" x="26" y="336" font-size="12.5" fill="#ffb800">hmac-sha256:7c1e09d4…</text>
+  </g>
+
+  <line x1="770" y1="150" x2="820" y2="122" stroke="#ffb800" stroke-width="2.5" marker-end="url(#ah)"/>
+  <line x1="770" y1="320" x2="820" y2="348" stroke="#ffb800" stroke-width="2.5" marker-end="url(#ah)"/>
+
+  <!-- ============ Outcomes ============ -->
+  <rect class="card" x="830" y="40" width="330" height="180" rx="14"/>
+  <circle cx="872" cy="88" r="20" fill="rgba(141,214,99,0.14)" stroke="#8dd663" stroke-width="2"/>
+  <path d="M862,88 l7,7 l13,-14" fill="none" stroke="#8dd663" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="sans" x="904" y="84" font-size="17" font-weight="700" fill="#ebe9e3">改変なし</text>
+  <text class="sans" x="904" y="106" font-size="13" fill="#a0a09a">署名もファイルも一致</text>
+  <rect class="chip" x="854" y="140" width="282" height="56" rx="9"/>
+  <text class="mono" x="870" y="163" font-size="13" fill="#a0a09a">Signature: <tspan fill="#8dd663">valid</tspan></text>
+  <text class="mono" x="870" y="184" font-size="13" fill="#a0a09a">exit code: <tspan fill="#8dd663">0</tspan></text>
+
+  <rect class="card" x="830" y="250" width="330" height="180" rx="14"/>
+  <circle cx="872" cy="298" r="20" fill="rgba(255,107,81,0.14)" stroke="#ff6b51" stroke-width="2"/>
+  <path d="M864,290 l16,16 M880,290 l-16,16" stroke="#ff6b51" stroke-width="3" stroke-linecap="round"/>
+  <text class="sans" x="904" y="294" font-size="17" font-weight="700" fill="#ebe9e3">マニフェストも書き換え</text>
+  <text class="sans" x="904" y="316" font-size="13" fill="#a0a09a">鍵がないので署名を作り直せない</text>
+  <rect class="chip" x="854" y="350" width="282" height="56" rx="9"/>
+  <text class="mono" x="870" y="373" font-size="13" fill="#a0a09a">Signature: <tspan fill="#ff6b51">INVALID</tspan></text>
+  <text class="mono" x="870" y="394" font-size="13" fill="#a0a09a">exit code: <tspan fill="#ff6b51">3</tspan></text>
+</svg>
