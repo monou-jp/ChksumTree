@@ -12,6 +12,8 @@ jobs:
   test:
     name: ${{ matrix.os }} / Python ${{ matrix.python }}
     runs-on: ${{ matrix.os }}
+    # macOS hosted runners are often unavailable (capacity); don't fail the run for it
+    continue-on-error: ${{ matrix.optional == true }}
     strategy:
       fail-fast: false
       matrix:
@@ -27,6 +29,7 @@ jobs:
             python: "3.12"
           - os: macos-latest
             python: "3.12"
+            optional: true
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
